@@ -26,4 +26,4 @@ sleep 20
 
 export TP_SIZE=4                  # GPUs per node (NVLink)
 export PP_SIZE=$SLURM_NNODES      # pipeline stages = number of nodes
-python generate_vllm.py $1 $2 $3
+python generation.py $1 $2 $3

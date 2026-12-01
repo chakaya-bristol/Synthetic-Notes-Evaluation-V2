@@ -11,4 +11,4 @@ source ~/mimic_nlp/bin/activate
 
 export TP_SIZE=${SLURM_GPUS_ON_NODE:-4}   # tensor-parallel = GPUs allocated
 export PP_SIZE=1
-python generate_vllm.py $1 $2 $3
+python generation.py $1 $2 $3

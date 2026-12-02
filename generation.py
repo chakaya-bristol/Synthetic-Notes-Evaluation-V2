@@ -66,7 +66,7 @@ else:
 done = len(pd.read_csv(OUT)) if Path(OUT).exists() else 0
 if done: print(f"Resuming from {done}", flush=True)
 
-llm = LLM(model=MODEL_PATH, tensor_parallel_size=TP, pipeline_parallel_size=PP,
+llm = LLM(model=MODEL_PATH, config_format="mistral", load_format="mistral", tokenizer_mode="mistral", tensor_parallel_size=TP, pipeline_parallel_size=PP,
           distributed_executor_backend=("ray" if PP > 1 else "mp"),
           dtype="auto", trust_remote_code=True, gpu_memory_utilization=0.90, max_model_len=8192)
 

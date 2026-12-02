@@ -66,9 +66,26 @@ else:
 done = len(pd.read_csv(OUT)) if Path(OUT).exists() else 0
 if done: print(f"Resuming from {done}", flush=True)
 
-llm = LLM(model=MODEL_PATH, config_format="mistral", load_format="mistral", tokenizer_mode="mistral", tensor_parallel_size=TP, pipeline_parallel_size=PP,
-          distributed_executor_backend=("ray" if PP > 1 else "mp"),
-          dtype="auto", trust_remote_code=True, gpu_memory_utilization=0.90, max_model_len=8192)
+# Mistral Large 3 ships in native Mistral format; the others are standard HF format
+mistral_kwargs = {}
+if "mistral" in MODEL_NAME.lower():
+    mistral_kwargs = dict(
+        config_format="mistral",
+        load_format="mistral",
+        tokenizer_mode="mistral",
+    )
+
+llm = LLM(
+    model=MODEL_PATH,
+    tensor_parallel_size=TP,
+    pipeline_parallel_size=PP,
+    distributed_executor_backend=("ray" if PP > 1 else "mp"),
+    dtype="auto",
+    trust_remote_code=True,
+    gpu_memory_utilization=0.90,
+    max_model_len=8192,
+    **mistral_kwargs,
+)
 
 sp = SamplingParams(temperature=0.7, top_p=0.85, repetition_penalty=1.15, max_tokens=max_tokens)
 

@@ -75,17 +75,10 @@ if "mistral" in MODEL_NAME.lower():
         tokenizer_mode="mistral",
     )
 
-llm = LLM(
-    model=MODEL_PATH,
-    tensor_parallel_size=TP,
-    pipeline_parallel_size=PP,
-    distributed_executor_backend=("ray" if PP > 1 else "mp"),
-    dtype="auto",
-    trust_remote_code=True,
-    gpu_memory_utilization=0.90,
-    max_model_len=8192,
-    **mistral_kwargs,
-)
+llm = LLM(model=MODEL_PATH, tensor_parallel_size=TP, pipeline_parallel_size=PP,
+          distributed_executor_backend=("ray" if PP > 1 else "mp"),
+          dtype="auto", trust_remote_code=True, gpu_memory_utilization=0.90,
+          max_model_len=8192, enforce_eager=True, **mistral_kwargs)
 
 sp = SamplingParams(temperature=0.7, top_p=0.85, repetition_penalty=1.15, max_tokens=max_tokens)
 

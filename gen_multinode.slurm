@@ -12,6 +12,14 @@ source ~/mimic_nlp/bin/activate
 export NCCL_DEBUG=INFO
 export NCCL_DEBUG_SUBSYS=INIT,NET
 
+export TMPDIR=/projects/b6v/tmp/$SLURM_JOB_ID
+export TORCHINDUCTOR_CACHE_DIR=$TMPDIR/inductor
+export TRITON_CACHE_DIR=$TMPDIR/triton
+export XDG_CACHE_HOME=$TMPDIR/xdg
+export VLLM_CACHE_ROOT=$TMPDIR/vllm
+export HF_HOME=/projects/b6v/hf_cache
+mkdir -p "$TORCHINDUCTOR_CACHE_DIR" "$TRITON_CACHE_DIR" "$XDG_CACHE_HOME" "$VLLM_CACHE_ROOT"
+
 # --- start Ray across the allocated nodes ---
 nodes=$(scontrol show hostnames "$SLURM_JOB_NODELIST")
 head=$(echo "$nodes" | head -n1)

@@ -25,5 +25,6 @@ done
 sleep 20
 
 export TP_SIZE=4                  # GPUs per node (NVLink)
-export PP_SIZE=$SLURM_NNODES      # pipeline stages = number of nodes
-python generation.py $1 $2 $3
+export PP_SIZE=$SLURM_NNODES  
+    # pipeline stages = number of nodes
+~/mimic_nlp/bin/python generation.py $1 $2 $3

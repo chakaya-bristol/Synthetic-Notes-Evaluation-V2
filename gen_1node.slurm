@@ -19,4 +19,8 @@ mkdir -p $TORCHINDUCTOR_CACHE_DIR $TRITON_CACHE_DIR $XDG_CACHE_HOME $VLLM_CACHE_
 
 export TP_SIZE=${SLURM_GPUS_ON_NODE:-4}   # tensor-parallel = GPUs allocated
 export PP_SIZE=1
-python generation.py $1 $2 $3
+
+echo "PYTHON: $(~/mimic_nlp/bin/python -c 'import sys; print(sys.executable)')"
+~/mimic_nlp/bin/python -c "import tiktoken; print('tiktoken', tiktoken.__version__)" || echo "NO TIKTOKEN IN JOB ENV"
+
+~/mimic_nlp/bin/python generation.py $1 $2 $3

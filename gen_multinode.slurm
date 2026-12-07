@@ -31,14 +31,17 @@ head=$(echo "$nodes" | head -n1)
 head_ip=$(srun --nodes=1 --ntasks=1 -w "$head" hostname --ip-address)
 port=6379
 
-srun --nodes=1 --ntasks=1 -w "$head" \
+srun --overlap --nodes=1 --ntasks=1 -w "$head" \
   bash -c "$ENVSET; ray start --head --node-ip-address=$head_ip --port=$port --temp-dir=$RAYTMP --block" &
 sleep 20
 for node in $(echo "$nodes" | tail -n +2); do
-  srun --nodes=1 --ntasks=1 -w "$node" \
+  srun --overlap --nodes=1 --ntasks=1 -w "$node" \
     bash -c "$ENVSET; ray start --address=$head_ip:$port --temp-dir=$RAYTMP --block" &
 done
-sleep 20
+sleep 30
+
+# verify the cluster assembled all GPUs before launching vLLM
+~/mimic_nlp/bin/ray status || true
 
 export TP_SIZE=4
 export PP_SIZE=$SLURM_NNODES

@@ -14,7 +14,7 @@ N_REAL = 1000
 MODES = ["freegen", "rewrite"]
 
 # Real notes (test split)
-with open(f"{PROC}/tets.txt", encoding="utf-8") as f:
+with open(f"{PROC}/test.txt", encoding="utf-8") as f:
     real_texts = [t.strip() for t in f.read().split("\n<|endoftext|>\n") if t.strip()]
 print(f"Loaded {len(real_texts)} real notes", flush=True)
 

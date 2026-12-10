@@ -24,8 +24,26 @@ from collections import defaultdict
 os.environ["TRANSFORMERS_ALLOW_UNSAFE_DESERIALIZATION"] = "1"
 from transformers import AutoTokenizer, AutoModelForSequenceClassification, pipeline
 
-RESULTS  = os.environ.get("RESULTS_DIR", "/projects/b6v/results")
-GLOBAL_N = int(os.environ.get("GLOBAL_N", "150"))     # notes sampled for Q1
+RESULTS   = os.environ.get("RESULTS_DIR", "/projects/b6v/results")
+GLOBAL_N  = int(os.environ.get("GLOBAL_N", "150"))     # notes sampled for Q1
+DO_GLOBAL = os.environ.get("DO_GLOBAL", "1") == "1"    # set 0 to skip the slow Q1 pass
+DO_LOCAL  = os.environ.get("DO_LOCAL", "1") == "1"
+
+
+def shap_to_html(tokens, values, title):
+    """Hand-built token-span heatmap — no matplotlib, works on any compute node."""
+    vmax = max(1e-9, float(np.abs(values).max()))
+    spans = []
+    for tokstr, v in zip(tokens, values):
+        a = min(1.0, abs(float(v)) / vmax)
+        color = f"rgba(220,50,50,{a:.3f})" if v >= 0 else f"rgba(50,90,200,{a:.3f})"
+        safe = tokstr.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        spans.append(f'<span style="background:{color};padding:1px 2px;border-radius:2px">{safe}</span>')
+    return (f"<html><head><meta charset='utf-8'><title>{title}</title></head>"
+            f"<body style='font-family:ui-monospace,monospace;line-height:2.1;max-width:920px;margin:24px'>"
+            f"<h3>{title}</h3>"
+            f"<p style='color:#777'>red = pushes toward SYNTHETIC, blue = toward REAL</p>"
+            f"<div>{' '.join(spans)}</div></body></html>")
 
 
 # strip_structure — byte-identical to clinicalbert.py (the BERT training stripper)
@@ -69,42 +87,46 @@ def run_tag(tag):
     pr["input"] = pr["text"].map(strip_structure)
 
     # ---------- Q1: global token importance ----------
-    sample = pr.sample(min(GLOBAL_N, len(pr)), random_state=42)
-    sv = explainer(sample["input"].tolist())
-    agg = defaultdict(list)
-    for row in sv:
-        vals = row.values[:, 1] if row.values.ndim > 1 else row.values
-        for tokstr, v in zip(row.data, vals):
-            t = tokstr.strip().lower()
-            if t:
-                agg[t].append(float(v))
-    ranked = sorted(((np.mean(v), t, len(v)) for t, v in agg.items() if len(v) >= 5),
-                    reverse=True)
-    print(f"--- {tag}: toward SYNTHETIC ---", flush=True)
-    for m, t, n in ranked[:25]:
-        print(f"  {t:22s} {m:+.4f} (n={n})")
-    print(f"--- {tag}: toward REAL ---", flush=True)
-    for m, t, n in ranked[-25:]:
-        print(f"  {t:22s} {m:+.4f} (n={n})")
-    pd.DataFrame(ranked, columns=["mean_shap", "token", "count"]).to_csv(
-        f"{RESULTS}/cbert_tokens_global_{tag}.csv", index=False)
-    print(f"saved cbert_tokens_global_{tag}.csv", flush=True)
+    if DO_GLOBAL:
+        sample = pr.sample(min(GLOBAL_N, len(pr)), random_state=42)
+        sv = explainer(sample["input"].tolist())
+        agg = defaultdict(list)
+        for row in sv:
+            vals = row.values[:, 1] if row.values.ndim > 1 else row.values
+            for tokstr, v in zip(row.data, vals):
+                t = tokstr.strip().lower()
+                if t:
+                    agg[t].append(float(v))
+        ranked = sorted(((np.mean(v), t, len(v)) for t, v in agg.items() if len(v) >= 5),
+                        reverse=True)
+        print(f"--- {tag}: toward SYNTHETIC ---", flush=True)
+        for m, t, n in ranked[:25]:
+            print(f"  {t:22s} {m:+.4f} (n={n})")
+        print(f"--- {tag}: toward REAL ---", flush=True)
+        for m, t, n in ranked[-25:]:
+            print(f"  {t:22s} {m:+.4f} (n={n})")
+        pd.DataFrame(ranked, columns=["mean_shap", "token", "count"]).to_csv(
+            f"{RESULTS}/cbert_tokens_global_{tag}.csv", index=False)
+        print(f"saved cbert_tokens_global_{tag}.csv", flush=True)
 
-    # ---------- Q3: local token heatmaps ----------
-    picks = pd.concat([
-        pr[(pr.true_label == 1) & (pr.pred_label == 1)].nlargest(1, "prob_synthetic"),
-        pr[(pr.true_label == 0) & (pr.pred_label == 0)].nsmallest(1, "prob_synthetic"),
-        pr[pr.true_label != pr.pred_label].head(2),
-    ])
-    if len(picks):
-        sv2 = explainer(picks["input"].tolist())
-        for k, (_, row) in enumerate(picks.iterrows()):
-            html = shap.plots.text(sv2[k], display=False)
-            fn = (f"{RESULTS}/cbert_tokens_{tag}_{k}"
-                  f"_true{row.true_label}_pred{row.pred_label}.html")
-            with open(fn, "w") as fh:
-                fh.write(html)
-            print(f"  saved {os.path.basename(fn)}  (P_syn={row.prob_synthetic:.3f})", flush=True)
+    # ---------- Q3: local token heatmaps (hand-built HTML, no matplotlib) ----------
+    if DO_LOCAL:
+        picks = pd.concat([
+            pr[(pr.true_label == 1) & (pr.pred_label == 1)].nlargest(1, "prob_synthetic"),
+            pr[(pr.true_label == 0) & (pr.pred_label == 0)].nsmallest(1, "prob_synthetic"),
+            pr[pr.true_label != pr.pred_label].head(2),
+        ])
+        if len(picks):
+            sv2 = explainer(picks["input"].tolist())
+            for k, (_, row) in enumerate(picks.iterrows()):
+                vals = sv2[k].values[:, 1] if sv2[k].values.ndim > 1 else sv2[k].values
+                title = f"{tag} — true={row.true_label} pred={row.pred_label} P_syn={row.prob_synthetic:.3f}"
+                html = shap_to_html(sv2[k].data, vals, title)
+                fn = (f"{RESULTS}/cbert_tokens_{tag}_{k}"
+                      f"_true{row.true_label}_pred{row.pred_label}.html")
+                with open(fn, "w") as fh:
+                    fh.write(html)
+                print(f"  saved {os.path.basename(fn)}  (P_syn={row.prob_synthetic:.3f})", flush=True)
 
     del model, clf, explainer
     if torch.cuda.is_available():

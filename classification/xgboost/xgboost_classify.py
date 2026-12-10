@@ -21,6 +21,13 @@ print(f"Loaded {len(real_texts)} real notes", flush=True)
 # XGBoost structure-stripper (identical to the thesis version; richer than the BERT one)
 def strip_structure(text):
     text = str(text)
+    # --- strip GPT-OSS harmony chat/reasoning scaffolding that leaked into the note ---
+    # the real note follows the 'final' channel; drop the analysis/reasoning preamble.
+    # no-op for real notes and other models (none contain these markers).
+    if "assistantfinal" in text.lower():
+        text = re.split(r'(?i)assistantfinal(?:name)?', text, maxsplit=1)[-1]
+    text = re.sub(r'(?is)<\|[^|]*\|>', ' ', text)        # literal harmony channel tokens
+    text = re.sub(r'(?i)\b(analysiswe|assistantfinal|commentary)\b', ' ', text)
     text = re.sub(r'<?PHI\w*', ' ', text)
     text = re.sub(r'\*\*', '', text)
     text = re.sub(r'#{1,6}\s*', '', text)

@@ -11,4 +11,4 @@ export HF_HOME=/projects/b6v/hf_cache
 
 CB=$(find ~/Synthetic-Notes-Evaluation-V2 -name clinicalbert_xai.py | head -1)
 echo "Running $CB"
-~/mimic_nlp/bin/python -u "$CB"
+DO_GLOBAL=0 ~/mimic_nlp/bin/python -u "$CB"

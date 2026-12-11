@@ -22,6 +22,13 @@ MODES   = ["freegen", "rewrite"]
 # ClinicalBERT structure-stripper (identical to the thesis version)
 def strip_structure(text):
     text = str(text)
+    # --- strip GPT-OSS harmony chat/reasoning scaffolding that leaked into the note ---
+    # the real note follows the 'final' channel; drop the analysis/reasoning preamble.
+    # no-op for real notes and other models (none contain these markers).
+    if "assistantfinal" in text.lower():
+        text = re.split(r'(?i)assistantfinal(?:name)?', text, maxsplit=1)[-1]
+    text = re.sub(r'(?is)<\|[^|]*\|>', ' ', text)        # literal harmony channel tokens
+    text = re.sub(r'(?i)\b(analysiswe|assistantfinal|commentary)\b', ' ', text)
     text = re.sub(r'\*\*', '', text)
     text = re.sub(r'#{1,6}\s*', '', text)
     text = re.sub(r'<?PHI\w*', ' ', text)
@@ -111,14 +118,20 @@ def run(mode, name, csv_path):
             "accuracy": float((preds == np.array(te_y)).mean())}
 
 if __name__ == "__main__":
+    import sys
+    ONLY = set(sys.argv[1:])          # optional: retrain only these generators, e.g. "gptoss"
     all_results = []
     for mode in MODES:
         csvs = sorted(glob.glob(str(PROC / f"synthetic_{mode}_*.csv")))
         print(f"\n[{mode}] {len(csvs)} file(s): {[Path(p).name for p in csvs]}", flush=True)
         for p in csvs:
             name = Path(p).stem.replace(f"synthetic_{mode}_", "")
+            if ONLY and name not in ONLY:
+                continue
             all_results.append(run(mode, name, Path(p)))
 
+    # when filtering, write a separate summary so the full one isn't clobbered
     summary = pd.DataFrame(all_results)
-    summary.to_csv(OUT / "clinicalbert_summary.csv", index=False)
-    print("\nSummary:\n", summary, flush=True)
+    out_name = "clinicalbert_summary.csv" if not ONLY else f"clinicalbert_summary_{'_'.join(sorted(ONLY))}.csv"
+    summary.to_csv(OUT / out_name, index=False)
+    print(f"\nSummary ({out_name}):\n", summary, flush=True)

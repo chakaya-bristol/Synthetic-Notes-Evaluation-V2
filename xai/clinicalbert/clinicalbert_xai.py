@@ -49,6 +49,11 @@ def shap_to_html(tokens, values, title):
 # strip_structure — byte-identical to clinicalbert.py (the BERT training stripper)
 def strip_structure(text):
     text = str(text)
+    # --- strip GPT-OSS harmony chat/reasoning scaffolding that leaked into the note ---
+    if "assistantfinal" in text.lower():
+        text = re.split(r'(?i)assistantfinal(?:name)?', text, maxsplit=1)[-1]
+    text = re.sub(r'(?is)<\|[^|]*\|>', ' ', text)
+    text = re.sub(r'(?i)\b(analysiswe|assistantfinal|commentary)\b', ' ', text)
     text = re.sub(r'\*\*', '', text)
     text = re.sub(r'#{1,6}\s*', '', text)
     text = re.sub(r'<?PHI\w*', ' ', text)

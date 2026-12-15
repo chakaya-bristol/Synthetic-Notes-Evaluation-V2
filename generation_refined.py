@@ -22,22 +22,30 @@ random.seed(42)
 
 def freegen_messages(examples):
     msgs = [{"role": "system", "content": (
-        "You are writing a hospital discharge summary in the exact style real clinicians use: "
+        "You are writing a COMPLETE hospital discharge summary in the exact style real clinicians use: "
         "terse, telegraphic and abbreviation-heavy, NOT polished prose. "
-        "Write in sentence fragments, drop articles, clip phrasing the way a busy clinician does. "
+        "Write in short sentence fragments, drop articles, clip phrasing the way a busy clinician does, "
+        "but produce a LONG, thorough note: cover every section in full (chief complaint, HPI, past medical "
+        "history, medications on admission, allergies, hospital course described day by day, pertinent labs "
+        "and imaging, procedures, discharge diagnoses, discharge medications, discharge condition, follow-up). "
+        "Real discharge summaries are long because they stack up many short clinical statements, so write a "
+        "large number of brief sentences rather than a few long ones. "
         "Use standard clinical abbreviations throughout (HTN, DM2, CAD, CKD, COPD, CHF, SOB, CP, N/V, "
         "PO, IV, IM, BID, TID, QD, PRN, s/p, w/, c/o, pt, hx, dx, tx, WBC, Hgb, Hct, Cr, BUN, Na, K). "
-        "Reuse the same terms rather than varying vocabulary; real notes are repetitive and templated. "
-        "Use UPPERCASE for section headers, lab names and acronyms. Keep it dense and hard to read. "
+        "Reuse the same terms and phrasings repeatedly rather than varying vocabulary; real notes are "
+        "repetitive and templated, so repeat drug names, condition names and stock phrases verbatim. "
+        "Keep most words lowercase. Capitalise ONLY section headers and standard acronyms; never capitalise "
+        "ordinary words for emphasis. "
         "Write in the third-person clinical voice (the patient, pt); never address the patient as 'you' or 'your'. "
         "Use <PHI> wherever identifiers would appear. Plain text only, no markdown, no preamble or commentary.")}]
     for i, ex in enumerate(examples):
         msgs.append({"role": "user", "content": f"Here is example discharge summary {i+1}:\n\n{ex[:1500]}"})
         msgs.append({"role": "assistant", "content": "Understood. I have reviewed this discharge summary."})
     msgs.append({"role": "user", "content": (
-        "Now write a new discharge summary in that same terse, abbreviated, telegraphic clinical style, "
-        "matching the section order and density of the examples. Fragments not full sentences, "
-        "abbreviations throughout, third person, plain text only.")})
+        "Now write a new, COMPLETE discharge summary in that same terse, abbreviated, telegraphic clinical "
+        "style, matching the section order and density of the examples. Make it long and thorough, covering "
+        "every section in full with many short statements. Short fragments not full sentences, abbreviations "
+        "throughout, repeated vocabulary, lowercase except headers and acronyms, third person, plain text only.")})
     return msgs
 
 
@@ -46,13 +54,17 @@ def rewrite_messages(real_note):
         {"role": "system", "content": (
             "Rewrite the hospital discharge summary below. Preserve ALL clinical content exactly: "
             "same diagnoses, findings, medications, doses, lab values and the same structure and section order. "
-            "Change only the wording, and make it read like a real clinician's note: terse sentence fragments "
-            "rather than full sentences, heavy use of standard abbreviations (HTN, DM2, CAD, SOB, CP, PO, IV, "
-            "BID, PRN, s/p, w/, c/o, pt, hx, dx, WBC, Hgb, Hct, Cr), repeated rather than varied vocabulary, "
-            "UPPERCASE for section headers, labs and acronyms, and low readability. "
-            "Third-person clinical voice, never 'you' or 'your'. Keep <PHI> placeholders. Plain text only, no markdown.")},
+            "Keep the note just as long and complete as the original; do not shorten, summarise or drop sections. "
+            "Change only the wording, and make it read like a real clinician's note: short terse sentence "
+            "fragments rather than full sentences (many brief statements, not a few long ones), "
+            "heavy use of standard abbreviations (HTN, DM2, CAD, SOB, CP, PO, IV, BID, PRN, s/p, w/, c/o, "
+            "pt, hx, dx, WBC, Hgb, Hct, Cr), repeated rather than varied vocabulary (reuse the same terms verbatim). "
+            "Keep most words lowercase; capitalise ONLY section headers and standard acronyms, never ordinary "
+            "words for emphasis. Third-person clinical voice, never 'you' or 'your'. "
+            "Keep <PHI> placeholders. Plain text only, no markdown.")},
         {"role": "user", "content": (
-            "Rewrite this discharge summary, same clinical content, terse abbreviated clinical style:\n\n" + real_note[:4000])},
+            "Rewrite this discharge summary, same clinical content, same length and completeness, terse "
+            "abbreviated clinical style:\n\n" + real_note[:8000])},
     ]
 
 # ---- build the full work list deterministically, then resume ----

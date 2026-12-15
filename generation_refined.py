@@ -71,12 +71,12 @@ def rewrite_messages(real_note):
 if MODE == "rewrite":
     targets = random.sample(train_texts, N)                 # real notes to rewrite
     batches = [rewrite_messages(t) for t in targets]
-    max_tokens = 1024
+    max_tokens=2600
 else:
     example_pool = random.sample(train_texts, 200)
     batches = [freegen_messages(random.sample(example_pool, N_EXAMPLES)) for _ in range(N)]
     targets = [None] * N
-    max_tokens = 800
+    max_tokens=2600
 
 done = len(pd.read_csv(OUT)) if Path(OUT).exists() else 0
 if done: print(f"Resuming from {done}", flush=True)

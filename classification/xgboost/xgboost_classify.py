@@ -22,8 +22,6 @@ print(f"Loaded {len(real_texts)} real notes", flush=True)
 def strip_structure(text):
     text = str(text)
     # --- strip GPT-OSS harmony chat/reasoning scaffolding that leaked into the note ---
-    # the real note follows the 'final' channel; drop the analysis/reasoning preamble.
-    # no-op for real notes and other models (none contain these markers).
     if "assistantfinal" in text.lower():
         text = re.split(r'(?i)assistantfinal(?:name)?', text, maxsplit=1)[-1]
     text = re.sub(r'(?is)<\|[^|]*\|>', ' ', text)        # literal harmony channel tokens
@@ -31,6 +29,11 @@ def strip_structure(text):
     text = re.sub(r'<?PHI\w*', ' ', text)
     text = re.sub(r'\*\*', '', text)
     text = re.sub(r'#{1,6}\s*', '', text)
+    # remove template/header fragments that leaked as detector signal (symmetric for real + synthetic)
+    text = re.sub(r'(?i)\b(DOB|D\.?O\.?B\.?|birth ?date)\b', ' ', text)
+    text = re.sub(r'(?i)\bdischarge\s+(summary|diagnos[ei]s|condition|disposition|medications?|instructions?)\b', ' ', text)
+    text = re.sub(r'(?i)\b(brief\s+)?hospital\s+course\b', ' ', text)
+    text = re.sub(r'(?i)\bcourse\s+day\s*\d*\b', ' ', text)
     header_pattern = (
         r'(?im)^\s*(Name|Unit No|Unit Number|Admission Date|Discharge Date|Date of Birth|Sex|'
         r'Gender|Service|Attending|Attending Physician|Allergies|Allergy|Followup Instructions|'

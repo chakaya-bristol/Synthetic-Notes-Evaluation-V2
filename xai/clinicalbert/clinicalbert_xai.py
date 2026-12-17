@@ -57,6 +57,11 @@ def strip_structure(text):
     text = re.sub(r'\*\*', '', text)
     text = re.sub(r'#{1,6}\s*', '', text)
     text = re.sub(r'<?PHI\w*', ' ', text)
+    # remove template/header fragments that leaked as detector signal (symmetric for real + synthetic)
+    text = re.sub(r'(?i)\b(DOB|D\.?O\.?B\.?|birth ?date)\b', ' ', text)
+    text = re.sub(r'(?i)\bdischarge\s+(summary|diagnos[ei]s|condition|disposition|medications?|instructions?)\b', ' ', text)
+    text = re.sub(r'(?i)\b(brief\s+)?hospital\s+course\b', ' ', text)
+    text = re.sub(r'(?i)\bcourse\s+day\s*\d*\b', ' ', text)
     text = re.sub(
         r'(?im)^\s*(Name|Unit No|Unit Number|Admission Date|Discharge Date|Date of Birth|'
         r'Sex|Gender|Service|Attending|Attending Physician|Allergies|Allergy|'

@@ -43,6 +43,8 @@ def main():
 
     # normalise each model's stylometric importances to a share (sums to 1)
     rel = df.div(df.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+    rel = rel[~rel.index.str.contains("refined")]      # baseline (original) condition only
+    rel = rel.drop(index="augmented", errors="ignore")  # drop the pooled-model row
 
     # order models, keep only ones present
     models = [m for m in ORDER if m in rel.index] + [m for m in rel.index if m not in ORDER]
@@ -61,7 +63,8 @@ def main():
     # ---- Figure 1: ranked bar with across-model spread ----
     fig, ax = plt.subplots(figsize=(9, 6))
     y = np.arange(len(mean_imp))[::-1]
-    ax.barh(y, mean_imp.values, xerr=std_imp.values, color="#4C72B0",
+    lower = np.minimum(std_imp.values, mean_imp.values)   # mean|SHAP| >= 0, so no negative whisker
+    ax.barh(y, mean_imp.values, xerr=[lower, std_imp.values], color="#4C72B0",
             ecolor="0.4", capsize=3, height=0.7)
     ax.set_yticks(y)
     ax.set_yticklabels(mean_imp.index)

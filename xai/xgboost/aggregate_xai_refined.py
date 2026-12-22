@@ -74,19 +74,21 @@ def main():
         for _, r in ranking.head(12).iterrows():
             print(f"    {r['feature']:24s} {r['mean_rel_importance']:.3f}  [{r['type']}]")
 
-    if "refined2" in out:
-        top = out["refined2"].head(15)[::-1]
-        cmap = {"stylometric":"#4C72B0","function_word":"#C44E52","other_token":"#8C8C8C"}
-        fig, ax = plt.subplots(figsize=(9,6))
+    cmap = {"stylometric": "#4C72B0", "function_word": "#C44E52", "other_token": "#8C8C8C"}
+    titles = {"original": "Original (no refinement)",
+              "refined": "Aggressive refinement",
+              "refined2": "Calibrated refinement"}
+    for name, ranking in out.items():
+        top = ranking.head(15)[::-1]
+        fig, ax = plt.subplots(figsize=(9, 6))
         ax.barh(range(len(top)), top["mean_rel_importance"], color=[cmap[t] for t in top["type"]])
         ax.set_yticks(range(len(top))); ax.set_yticklabels(top["feature"])
-        ax.set_xlabel("Mean relative SHAP importance across round-3 (calibrated) models")
-        ax.set_title("Calibrated refinement: where the detector's signal lives")
-        ax.legend(handles=[Patch(color=c,label=l) for l,c in cmap.items()], frameon=False)
+        ax.set_xlabel("Mean relative SHAP importance across models")
+        ax.set_title(f"Where the detector's signal lives — {titles.get(name, name)}")
+        ax.legend(handles=[Patch(color=c, label=l) for l, c in cmap.items()], frameon=False)
         fig.tight_layout()
-        fig.savefig(os.path.join(RESULTS,"xai_feature_ranking_refined2.png"), dpi=150, bbox_inches="tight")
+        fig.savefig(os.path.join(RESULTS, f"xai_feature_ranking_{name}.png"), dpi=150, bbox_inches="tight")
         plt.close(fig)
-    print(f"\nWrote xai_feature_ranking_[original|refined|refined2].csv -> {RESULTS}/")
 
 if __name__ == "__main__":
     main()
